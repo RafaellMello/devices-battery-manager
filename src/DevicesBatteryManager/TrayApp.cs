@@ -2,8 +2,6 @@ using System.Diagnostics;
 using DevicesBatteryManager.Providers;
 using DevicesBatteryManager.Ui;
 using Microsoft.Win32;
-using Windows.Devices.Bluetooth;
-using Windows.Devices.Enumeration;
 
 namespace DevicesBatteryManager;
 
@@ -27,13 +25,15 @@ public sealed class TrayApp : ApplicationContext
         public IReadOnlyList<BatteryReading> Last = Array.Empty<BatteryReading>();
     }
 
+    /// <summary>DBM_PROFILE=1 logs the CPU time of each provider's poll.</summary>
+    static readonly bool Profile = Environment.GetEnvironmentVariable("DBM_PROFILE") == "1";
+
     readonly List<Source> _sources;
     readonly TrayIcons _tray = new();
     readonly System.Windows.Forms.Timer _timer = new() { Interval = 1000 };
     readonly System.Windows.Forms.Timer _alternateTimer = new() { Interval = 3000 };
     readonly ContextMenuStrip _menu = new();
     readonly SynchronizationContext _ui;
-    readonly List<DeviceWatcher> _watchers = new();
     readonly CancellationTokenSource _cts = new();
     readonly AppSettings _settings = AppSettings.Load();
     readonly History _history = new();
@@ -50,9 +50,11 @@ public sealed class TrayApp : ApplicationContext
     public TrayApp()
     {
         _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
+        var bluetooth = new BluetoothProvider();
+        bluetooth.ConnectionsChanged += () => _ui.Post(_ => RefreshSoon(TimeSpan.FromSeconds(2)), null);
         var providers = new List<IBatteryProvider>
         {
-            new BluetoothProvider(), // first: XInput uses its count of Bluetooth Xbox controllers
+            bluetooth, // first: XInput uses its count of Bluetooth Xbox controllers
             new XInputProvider(),
             new DualSenseProvider(),
             new CompxProvider(),
@@ -72,7 +74,6 @@ public sealed class TrayApp : ApplicationContext
         _hotkeyOk = _tray.RegisterHotkey(OverlayHotkeyId, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, Keys.B);
         if (!_hotkeyOk) Log.Write($"Hotkey {OverlayHotkeyText} is taken by another app");
 
-        StartBluetoothWatchers();
         Autostart.Repair();
 
         _timer.Tick += async (_, _) => await TickAsync();
@@ -86,21 +87,38 @@ public sealed class TrayApp : ApplicationContext
     {
         var due = DateTime.Now + delay;
         foreach (var s in _sources) if (s.Due > due) s.Due = due;
+        Reschedule();
+    }
+
+    /// <summary>Sleeps until the next source is due, instead of waking up every second to check.</summary>
+    void Reschedule()
+    {
+        if (_busy) return; // TickAsync reschedules when it ends
+        var wait = _sources.Min(s => s.Due) - DateTime.Now;
+        _timer.Stop();
+        _timer.Interval = (int)Math.Clamp(wait.TotalMilliseconds, 50, 60_000);
+        _timer.Start();
     }
 
     async Task TickAsync()
     {
         if (_busy) return;
         _busy = true;
+        _timer.Stop();
         try
         {
             bool changed = false;
+            // Read every source due within the next 2 s together, so the app wakes up once per round.
+            var batchUntil = DateTime.Now + TimeSpan.FromSeconds(2);
             foreach (var s in _sources)
             {
-                if (DateTime.Now < s.Due) continue;
+                if (s.Due > batchUntil) continue;
+                var cpuBefore = Profile ? Process.GetCurrentProcess().TotalProcessorTime : TimeSpan.Zero;
                 try
                 {
                     s.Last = await Task.Run(() => s.Provider.ReadAsync(_cts.Token));
+                    if (Profile)
+                        Log.Write($"profile {s.Provider.Name}: {(Process.GetCurrentProcess().TotalProcessorTime - cpuBefore).TotalMilliseconds:0} ms CPU");
                 }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
@@ -113,7 +131,15 @@ public sealed class TrayApp : ApplicationContext
             if (changed) OnNewReadings();
         }
         catch (OperationCanceledException) { }
-        finally { _busy = false; }
+        finally
+        {
+            _busy = false;
+            if (!_cts.IsCancellationRequested)
+            {
+                Memory.Trim();
+                Reschedule();
+            }
+        }
     }
 
     List<BatteryReading> CurrentReadings() => _sources.SelectMany(s => s.Last)
@@ -391,34 +417,6 @@ public sealed class TrayApp : ApplicationContext
         catch (Exception e) { Log.Write("Open " + uri + ": " + e.Message); }
     }
 
-    void StartBluetoothWatchers()
-    {
-        string[] selectors =
-        {
-            BluetoothDevice.GetDeviceSelectorFromConnectionStatus(BluetoothConnectionStatus.Connected),
-            BluetoothLEDevice.GetDeviceSelectorFromConnectionStatus(BluetoothConnectionStatus.Connected),
-        };
-        foreach (var selector in selectors)
-        {
-            try
-            {
-                var watcher = DeviceInformation.CreateWatcher(selector);
-                bool ready = false;
-                void Changed() { if (ready) _ui.Post(_ => RefreshSoon(TimeSpan.FromSeconds(2)), null); }
-                watcher.Added += (_, _) => Changed();
-                watcher.Removed += (_, _) => Changed();
-                watcher.Updated += (_, _) => { };
-                watcher.EnumerationCompleted += (_, _) => ready = true;
-                watcher.Start();
-                _watchers.Add(watcher);
-            }
-            catch (Exception e)
-            {
-                Log.Write("Bluetooth watcher: " + e.Message);
-            }
-        }
-    }
-
     void OnPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e)
     {
         if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color or UserPreferenceCategory.VisualStyle)
@@ -432,10 +430,7 @@ public sealed class TrayApp : ApplicationContext
         _cts.Cancel();
         _timer.Stop();
         _alternateTimer.Stop();
-        foreach (var w in _watchers)
-        {
-            try { w.Stop(); } catch { }
-        }
+        foreach (var s in _sources) (s.Provider as IDisposable)?.Dispose();
         SystemEvents.UserPreferenceChanged -= OnPreferenceChanged;
         SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
         _tray.Dispose();

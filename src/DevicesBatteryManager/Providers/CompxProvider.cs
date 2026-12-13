@@ -22,7 +22,7 @@ public sealed class CompxProvider : IBatteryProvider
     volatile bool _waitingFirstReading;
 
     public string Name => "Compx";
-    public TimeSpan Interval => _waitingFirstReading ? TimeSpan.FromSeconds(5) : TimeSpan.FromSeconds(60);
+    public TimeSpan Interval => _waitingFirstReading ? TimeSpan.FromSeconds(5) : Polling.Interval;
 
     public Task<IReadOnlyList<BatteryReading>> ReadAsync(CancellationToken ct) => Task.Run(Read, ct);
 

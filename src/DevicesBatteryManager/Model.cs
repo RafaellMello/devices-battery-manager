@@ -26,6 +26,16 @@ public sealed record DeviceView(
     string? Estimate,
     bool Stale);
 
+public static class Polling
+{
+    /// <summary>
+    /// How often every source is checked, for new devices and battery levels. Device-change events
+    /// also trigger a check at once, but not every connection raises one (a DualSense over Bluetooth
+    /// can show up later than its pairing), so this is the longest a device can wait to appear.
+    /// </summary>
+    public static readonly TimeSpan Interval = TimeSpan.FromSeconds(15);
+}
+
 public interface IBatteryProvider
 {
     string Name { get; }

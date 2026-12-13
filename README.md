@@ -34,8 +34,8 @@ na bandeja, perto do relógio.
 - **Notificação de carga completa** quando um aparelho que estava carregando chega a 100%.
 - **Personalização** (clique direito): renomear cada aparelho, trocar o ícone, ocultar um aparelho, e
   mostrar no ícone o desenho, a porcentagem ou alternar entre os dois.
-- Aparelho desligado sai da bandeja. Atualiza a cada minuto, e na hora quando algo conecta ou desconecta.
-- Leve: ~20 MB de memória, sem internet, sem conta, sem telemetria.
+- Aparelho desligado sai da bandeja. Checa tudo a cada 15 segundos, e na hora quando algo conecta ou desconecta.
+- Leve: ~0,2% de um núcleo da CPU, ~19 MB de memória privada e ~5 MB no Gerenciador de Tarefas. Sem internet, sem conta, sem telemetria.
 
 | Overlay em jogo | Ícones (16, 24 e 32 px; tema escuro e claro) |
 |---|---|
@@ -111,11 +111,11 @@ Dados ficam em `%APPDATA%\DevicesBatteryManager` (configurações, histórico) e
 Requisitos: .NET 8 SDK e Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
 
 ```powershell
-.\build.ps1                  # gera dist\DevicesBatteryManager-Setup-1.1.1.exe
+.\build.ps1                  # gera dist\DevicesBatteryManager-Setup-1.2.0.exe
 .\build.ps1 -Version 1.2.0
 ```
 
-Em builds de Debug, `DBM_FAKE=1` adiciona aparelhos falsos para testar ícones, ordem e notificações.
+Em builds de Debug, `DBM_FAKE=1` adiciona aparelhos falsos para testar ícones, ordem e notificações. `DBM_PROFILE=1` registra no log quanto de CPU cada leitor gasta.
 
 ## Créditos
 

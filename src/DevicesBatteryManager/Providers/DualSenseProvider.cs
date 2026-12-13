@@ -12,7 +12,7 @@ public sealed class DualSenseProvider : IBatteryProvider
     static readonly int[] Products = { 0x0CE6, 0x0DF2 }; // DualSense, DualSense Edge
 
     public string Name => "DualSense";
-    public TimeSpan Interval => TimeSpan.FromSeconds(60);
+    public TimeSpan Interval => Polling.Interval;
 
     public Task<IReadOnlyList<BatteryReading>> ReadAsync(CancellationToken ct) => Task.Run(Read, ct);
 

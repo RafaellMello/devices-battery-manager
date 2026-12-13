@@ -14,7 +14,7 @@
     <Product>Devices Battery Manager</Product>
     <!-- File description: the app name Windows shows on notifications. -->
     <AssemblyTitle>Devices Battery Manager</AssemblyTitle>
-    <Version>1.1.1</Version>
+    <Version>1.2.0</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Small, mostly idle tray app: keep the GC lean. -->
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
@@ -23,6 +23,11 @@
 
   <ItemGroup>
     <PackageReference Include="HidSharp" Version="2.6.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Lets the GC compact more and keep a smaller heap: the app allocates little and is idle. -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
   </ItemGroup>
 
 </Project>

@@ -17,7 +17,7 @@ public sealed class XInputProvider : IBatteryProvider
     static readonly string[] LevelName = { "vazia", "baixa", "média", "cheia" };
 
     public string Name => "XInput";
-    public TimeSpan Interval => TimeSpan.FromSeconds(60);
+    public TimeSpan Interval => Polling.Interval;
 
     public Task<IReadOnlyList<BatteryReading>> ReadAsync(CancellationToken ct) => Task.Run(Read, ct);
 
