@@ -70,15 +70,44 @@ public sealed class CompxProvider : IBatteryProvider
                 var power = Exchange(stream, CmdPower);
                 if (power is null || power[6] > 100 || power[7] > 1) continue;
 
-                int percent = power[6];
+                int reported = power[6];
                 bool charging = power[7] == 1;
                 int millivolts = power[8] << 8 | power[9];
                 string name = SafeName(device);
-                string? detail = millivolts is > 2500 and < 4600 ? $"{millivolts / 1000.0:0.00} V · 2.4 GHz" : "2.4 GHz";
+                bool validVoltage = millivolts is > 2500 and < 4600;
+
+                // The firmware rounds up and stays at 100 % for days while the voltage drops, so the
+                // percentage comes from the voltage. While charging the voltage reads high: use the firmware's.
+                int percent = validVoltage && !charging ? LithiumPercent(millivolts) : reported;
+                string detail = validVoltage
+                    ? $"{millivolts / 1000.0:0.00} V · mouse informa {reported}% · 2.4 GHz"
+                    : "2.4 GHz";
                 return new BatteryReading(key, name, DeviceKind.Mouse, percent, charging, detail);
             }
         }
         return null;
+    }
+
+    // Resting voltage (mV) -> charge of a single-cell lithium battery (Li-ion/LiPo), typical discharge curve.
+    static readonly (int Mv, int Percent)[] Curve =
+    {
+        (4200, 100), (4150, 95), (4110, 90), (4080, 85), (4020, 80), (3980, 75), (3950, 70),
+        (3910, 65), (3870, 60), (3850, 55), (3840, 50), (3820, 45), (3800, 40), (3790, 35),
+        (3770, 30), (3750, 25), (3730, 20), (3710, 15), (3690, 10), (3610, 5), (3270, 0),
+    };
+
+    /// <summary>Battery percentage from the voltage, interpolated on <see cref="Curve"/>.</summary>
+    public static int LithiumPercent(int millivolts)
+    {
+        if (millivolts >= Curve[0].Mv) return 100;
+        for (int i = 1; i < Curve.Length; i++)
+        {
+            var (hiMv, hiPct) = Curve[i - 1];
+            var (loMv, loPct) = Curve[i];
+            if (millivolts >= loMv)
+                return (int)Math.Round(loPct + (hiPct - loPct) * (millivolts - loMv) / (double)(hiMv - loMv));
+        }
+        return 0;
     }
 
     static byte[]? Exchange(HidStream stream, byte command)

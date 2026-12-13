@@ -14,7 +14,7 @@
     <Product>Devices Battery Manager</Product>
     <!-- File description: the app name Windows shows on notifications. -->
     <AssemblyTitle>Devices Battery Manager</AssemblyTitle>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Small, mostly idle tray app: keep the GC lean. -->
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>

@@ -49,11 +49,11 @@ na bandeja, perto do relógio.
 | Controle Xbox via Bluetooth | Idem | % exata |
 | Controle Xbox via receptor/dongle | XInput, que só tem 4 níveis | cheia = 100%, média = 75%, baixa = 15%, vazia = 5% |
 | DualSense / DualSense Edge (Bluetooth ou USB) | Relatório HID do próprio controle | passos de 10% |
-| Mouses 2.4 GHz com chip Compx, VID `3554` (ex.: DA Carbon Z1, e muitos VXE, ATK, Attack Shark) | Comando do receptor (`08 04`) | % exata e tensão |
+| Mouses 2.4 GHz com chip Compx, VID `3554` (ex.: DA Carbon Z1, e muitos VXE, ATK, Attack Shark) | Comando do receptor (`08 04`) | % calculada pela tensão (o firmware arredonda e fica em 100% por dias) |
 
 Observações:
 
-- **Mouses Compx** só respondem quando estão acordados (logo depois de mexer neles). Enquanto o mouse
+- **Mouses Compx** informam uma % que fica travada em 100% enquanto a bateria está quase cheia. Por isso o app calcula a % pela tensão, com a curva típica de uma bateria de lítio (margem de ~5–10%); enquanto o mouse carrega, usa a % do próprio mouse. Eles também só respondem quando estão acordados (logo depois de mexer neles). Enquanto o mouse
   dorme, o app mostra a última leitura e o horário dela.
 - **Bluetooth**: o Windows guarda a última % de aparelhos já desconectados. O app confere se cada aparelho
   está realmente conectado antes de mostrar.
@@ -111,7 +111,7 @@ Dados ficam em `%APPDATA%\DevicesBatteryManager` (configurações, histórico) e
 Requisitos: .NET 8 SDK e Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
 
 ```powershell
-.\build.ps1                  # gera dist\DevicesBatteryManager-Setup-1.1.0.exe
+.\build.ps1                  # gera dist\DevicesBatteryManager-Setup-1.1.1.exe
 .\build.ps1 -Version 1.2.0
 ```
 
