@@ -67,6 +67,9 @@ public sealed class TrayIcons : NativeWindow, IDisposable
     /// <summary>Raised when a USB/HID/Bluetooth device node appears or disappears.</summary>
     public event Action? DevicesChanged;
 
+    /// <summary>Raised after explorer restarted (taskbars recreated) and the icons were added again.</summary>
+    public event Action? TaskbarRecreated;
+
     public TrayIcons()
     {
         _ages = LoadAges();
@@ -375,6 +378,7 @@ public sealed class TrayIcons : NativeWindow, IDisposable
                 e.Added = false;
                 Add(key, e);
             }
+            TaskbarRecreated?.Invoke();
         }
         base.WndProc(ref m);
     }

@@ -37,6 +37,9 @@ public sealed class AppSettings
     };
 
     public IconMode IconMode { get; set; } = IconMode.Device;
+
+    /// <summary>Also show the devices on the taskbars of the other monitors, next to the clock.</summary>
+    public bool ShowOnOtherTaskbars { get; set; } = true;
     public Dictionary<string, DeviceSettings> Devices { get; set; } = new();
 
     public DeviceSettings For(string key)

@@ -27,6 +27,7 @@ na bandeja, perto do relógio.
 - **Ordem fixa**: controles → mouse → fone → outros.
 - **Painel** (clique esquerdo em um ícone): todos os aparelhos com a %, quanto tempo ainda deve durar e
   detalhes.
+- **Na barra dos outros monitores**: o Windows 11 só mostra os ícones da bandeja no monitor principal. O app coloca uma faixa com o anel e a % de cada aparelho ao lado do relógio da barra dos outros monitores. Útil quando um jogo em tela cheia cobre o monitor principal. Clique esquerdo abre o painel; dá para desligar no menu.
 - **Overlay em jogos** (`Ctrl+Alt+B`): um cartão translúcido no canto da tela, por cima do jogo, que não
   rouba o foco e some sozinho em alguns segundos.
 - **Estimativa de duração**: o app aprende quanto cada aparelho gasta por hora de uso e mostra algo como
@@ -80,6 +81,7 @@ src/DevicesBatteryManager/
   Program.cs              entrada, instância única
   TrayApp.cs              agenda as leituras, ícones, menu, painel, overlay, notificação
   TrayIcons.cs            Shell_NotifyIcon: ícones, ordem, atalho global, notificações
+  TaskbarStrips.cs        faixa com a bateria na barra de tarefas dos outros monitores
   IconRenderer.cs         desenho dos ícones (pixel art em 16 px, vetor nos tamanhos maiores)
   History.cs              histórico e estimativa de duração
   Settings.cs             nomes, ícones e aparelhos ocultos
@@ -98,6 +100,7 @@ Algumas coisas que não são óbvias:
   apareceu (os mais novos à esquerda) e ignora a ordem em que o app os adiciona. Para manter a ordem, cada
   aparelho tem uma "geração" de GUID. Quando a ordem sai errada, os ícones visíveis são recriados com GUIDs
   novos, do último para o primeiro.
+- **Barra dos outros monitores**: a faixa é uma janela transparente filha da barra `Shell_SecondaryTrayWnd`. Ela é criada como popup e depois movida com `SetParent`, porque o Windows recusa criá-la direto dentro da janela do Explorer. A posição do relógio vem da UI Automation e é consultada numa thread separada: se fosse na thread da interface, o Explorer, para responder, consultaria a própria faixa, que estaria esperando a resposta (deadlock).
 - **DualSense por Bluetooth** começa mandando um relatório curto, sem bateria. Ler o feature report `0x05`
   muda o controle para o relatório completo (`0x31`).
 - **Compx**: frames de 17 bytes com report ID `0x08`. O último byte faz a soma de todos dar `0x55`. O
@@ -111,8 +114,8 @@ Dados ficam em `%APPDATA%\DevicesBatteryManager` (configurações, histórico) e
 Requisitos: .NET 8 SDK e Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
 
 ```powershell
-.\build.ps1                  # gera dist\DevicesBatteryManager-Setup-1.2.0.exe
-.\build.ps1 -Version 1.2.0
+.\build.ps1                  # gera dist\DevicesBatteryManager-Setup-1.3.0.exe
+.\build.ps1 -Version 1.3.0
 ```
 
 Em builds de Debug, `DBM_FAKE=1` adiciona aparelhos falsos para testar ícones, ordem e notificações. `DBM_PROFILE=1` registra no log quanto de CPU cada leitor gasta.

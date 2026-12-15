@@ -1,7 +1,7 @@
 # Builds the app and the installer.
 #   .\build.ps1                 -> dist\DevicesBatteryManager-Setup-<versão>.exe
-#   .\build.ps1 -Version 1.2.0
-param([string]$Version = "1.2.0")
+#   .\build.ps1 -Version 1.4.0
+param([string]$Version = "1.3.0")
 
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot

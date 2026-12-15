@@ -39,6 +39,7 @@ public sealed class TrayApp : ApplicationContext
     readonly History _history = new();
     readonly PanelForm _panel = new();
     readonly OverlayForm _overlay = new();
+    readonly TaskbarStrips _strips = new();
     readonly Dictionary<string, bool> _fullState = new();
     readonly bool _hotkeyOk;
     bool _busy;
@@ -67,6 +68,12 @@ public sealed class TrayApp : ApplicationContext
         _tray.LeftClicked += TogglePanel;
         _tray.RightClicked += ShowMenu;
         _tray.HotkeyPressed += id => { if (id == OverlayHotkeyId) ToggleOverlay(); };
+        _strips.Enabled = _settings.ShowOnOtherTaskbars;
+        _strips.LeftClicked += TogglePanel;
+        _strips.RightClicked += ShowMenu;
+        // Explorer recreates the secondary taskbars a moment after the main one.
+        _tray.TaskbarRecreated += () =>
+            Task.Delay(TimeSpan.FromSeconds(3)).ContinueWith(_ => _ui.Post(_ => _strips.Relayout(), null));
         _tray.DevicesChanged += () => RefreshSoon(TimeSpan.FromSeconds(2));
         SystemEvents.UserPreferenceChanged += OnPreferenceChanged;
         SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
@@ -216,6 +223,7 @@ public sealed class TrayApp : ApplicationContext
 
         if (_panel.Visible) _panel.SetItems(views);
         if (_overlay.Visible) _overlay.SetItems(views);
+        _strips.Update(views, relayout: force);
 
         if (added && !_promotePending)
         {
@@ -337,6 +345,16 @@ public sealed class TrayApp : ApplicationContext
         }
         _menu.Items.Add(modeMenu);
 
+        var strips = new ToolStripMenuItem("Mostrar na barra dos outros monitores") { Checked = _settings.ShowOnOtherTaskbars, CheckOnClick = true };
+        strips.CheckedChanged += (_, _) =>
+        {
+            _settings.ShowOnOtherTaskbars = strips.Checked;
+            _settings.Save();
+            _strips.Enabled = strips.Checked;
+            _strips.Update(_shown, relayout: true);
+        };
+        _menu.Items.Add(strips);
+
         _menu.Items.Add("Atualizar agora", null, (_, _) => RefreshSoon(TimeSpan.Zero));
         var autostart = new ToolStripMenuItem("Iniciar com o Windows") { Checked = Autostart.IsEnabled, CheckOnClick = true };
         autostart.CheckedChanged += (_, _) =>
@@ -437,6 +455,7 @@ public sealed class TrayApp : ApplicationContext
         _menu.Dispose();
         _panel.Dispose();
         _overlay.Dispose();
+        _strips.Dispose();
         base.ExitThreadCore();
     }
 }

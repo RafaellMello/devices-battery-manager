@@ -14,7 +14,7 @@
     <Product>Devices Battery Manager</Product>
     <!-- File description: the app name Windows shows on notifications. -->
     <AssemblyTitle>Devices Battery Manager</AssemblyTitle>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Small, mostly idle tray app: keep the GC lean. -->
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <PackageReference Include="HidSharp" Version="2.6.4" />
+    <PackageReference Include="Interop.UIAutomationClient" Version="10.19041.0" />
   </ItemGroup>
 
   <ItemGroup>
